@@ -22,6 +22,7 @@ import datetime as dt
 
 import psycopg2
 import databento as db
+from databento.common.error import BentoClientError
 
 DB_URL = os.environ["SUPABASE_DB_URL"]
 DBN_KEY = os.environ["DATABENTO_API_KEY"]
@@ -85,10 +86,25 @@ def latest_two_closes():
     client = db.Historical(DBN_KEY)
     # Clamp to the dataset's actual available end -- querying past it 422s.
     avail = client.metadata.get_dataset_range(dataset="EQUS.SUMMARY")
-    end = dt.date.fromisoformat(avail["end"][:10])
-    start = end - dt.timedelta(days=12)
+    # Prefer the ohlcv-1d schema's own end when the API reports per-schema
+    # ranges: the dataset-level end can run ahead of the daily bars (seen on
+    # Mondays: 422 data_schema_not_fully_available).
+    sch = (avail.get("schema") or {}).get("ohlcv-1d") or {}
+    end = dt.date.fromisoformat((sch.get("end") or avail["end"])[:10])
 
-    out = _closes(client, SYMBOLS, "raw_symbol", start, end, None)
+    out = None
+    for _ in range(5):
+        start = end - dt.timedelta(days=12)
+        try:
+            out = _closes(client, SYMBOLS, "raw_symbol", start, end, None)
+            break
+        except BentoClientError as e:
+            if "not_fully_available" not in str(e):
+                raise
+            print(f"  daily bars not complete through {end}; trying one day earlier")
+            end -= dt.timedelta(days=1)
+    if out is None:
+        raise SystemExit("ERROR: daily bars unavailable for the last 5 days")
 
     # A symbol that's missing, or whose latest session is behind the dataset end,
     # has usually rotated instrument_id -- its post-rotation bars stop mapping back

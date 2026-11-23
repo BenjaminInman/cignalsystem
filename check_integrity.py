@@ -148,7 +148,7 @@ def main():
     bad = 0
     with conn.cursor() as cur:
         for name, sql, expected, why in CHECKS:
-            cur.execute("SET statement_timeout = 120000")
+            cur.execute("SET statement_timeout = 300000")  # 5 min: the coverage-row scan contends with ZORI/ZHVI loads at 14:00 UTC
             try:
                 cur.execute(sql)
                 got = cur.fetchone()[0]

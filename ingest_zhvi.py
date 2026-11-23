@@ -112,6 +112,10 @@ def main():
     raw = pd.read_csv(io.StringIO(r.text))
 
     conn = psycopg2.connect(db); conn.autocommit = False
+    with conn.cursor() as cur:
+        # The full ZHVI ZIP file is a large stage-and-merge; the default role
+        # timeout cancelled it every run from 2026-10-16 to 2026-11-23.
+        cur.execute("SET statement_timeout = 0")
     try:
         with conn.cursor() as cur:
             for s in SERIES:
