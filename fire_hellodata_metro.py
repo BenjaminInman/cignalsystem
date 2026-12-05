@@ -96,10 +96,24 @@ def main():
                         ORDER BY s.units DESC""", (not only, only))
         metros = cur.fetchall()
 
+    # Don't re-fire a metro whose earlier exports are still arriving or not yet
+    # loaded: the Dec 2026 retry pass ran while ~1,500 first-pass files were
+    # still in the queue, saw their metrics as "missing", and fired 2,042
+    # redundant single-metric exports.
+    with conn.cursor() as cur:
+        cur.execute("""SELECT DISTINCT name FROM hd_deliveries
+                        WHERE name LIKE 'cignal_metro_%%'
+                          AND (status = 'pending' OR received_at > now() - interval '3 hours')""")
+        busy = {r[0] for r in cur.fetchall()}
+    if busy:
+        print(f"skipping {len(busy)} metro series with exports still arriving or unloaded")
+
     fired = 0
     for rid, code, label, units in metros:
         for seg in segs:
             suffix = f"_{seg}" if seg else ""
+            if f"cignal_metro_{code}{suffix}" in busy:
+                continue
             with conn.cursor() as cur:
                 cur.execute("""SELECT i.slug FROM observations o JOIN indicators i ON i.id=o.indicator_id
                                 WHERE o.region_id=%s AND o.obs_date=%s::date AND i.slug = ANY(%s)

@@ -484,7 +484,11 @@ Run on the **3rd–5th** of each month for the month just completed
 3. `job=chunk` for the giants **plus Phoenix 38060, Denver 19740, Austin 12420**
    (their all-in ZIP exports exceed the ceiling unchunked), `chunk_segment=all,mkt,aff,stu,sen`,
    `metro_segments=aff,stu,sen`.
-4. `job=metro`, `fire_segments=all,mkt`; then again with `drain_limit=1`.
+4. `job=metro`, `fire_segments=all,mkt`. Wait until its deliveries have stopped
+   arriving and the queue is drained (give it ~3h after the job ends), THEN run
+   it again with `drain_limit=1`. The script also skips any metro whose exports
+   are pending or arrived in the last 3h. (Dec 2026: retrying too early fired
+   2,042 redundant exports.)
 5. Drain until pending = 0; compare month vs prior month ZIP counts per metro
    among publishable ZIPs and re-fire any metro that fell short.
 Queue each step only after the previous one is running (one pending per group).
