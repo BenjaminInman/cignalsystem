@@ -481,7 +481,10 @@ Run on the **3rd–5th** of each month for the month just completed
    counts; ZIPs that dropped out of the national file are unpublished.
 2. `job=fire`, `fire_loop=1`, `fire_segments=all,mkt,aff,stu,sen`,
    `metro_segments=aff,stu,sen`, `refresh_month=…` (ZIP grain everywhere).
-3. `job=chunk` for the giants **plus Phoenix 38060, Denver 19740, Austin 12420**
+3. `job=chunk` (40-ZIP chunks) for every metro in `ziplists.json` — the giants
+   plus Phoenix 38060, Denver 19740, Austin 12420, Minneapolis 33460, Seattle 42660,
+   SF 41860, Tampa 45300, San Antonio 41700, Orlando 36740, Charlotte 16740,
+   Nashville 34980, Raleigh 39580 (Dec 2026: their unchunked exports never delivered)
    (their all-in ZIP exports exceed the ceiling unchunked), `chunk_segment=all,mkt,aff,stu,sen`,
    `metro_segments=aff,stu,sen`.
 4. `job=metro`, `fire_segments=all,mkt`. Wait until its deliveries have stopped
@@ -492,3 +495,11 @@ Run on the **3rd–5th** of each month for the month just completed
 5. Drain until pending = 0; compare month vs prior month ZIP counts per metro
    among publishable ZIPs and re-fire any metro that fell short.
 Queue each step only after the previous one is running (one pending per group).
+
+
+### December 2026 (November data) outcome
+After three passes: market-rate ZIPs 8,347 of October's 8,525 (98%), overall 7,888
+of 8,574 (92%). Still undelivered even in 40-ZIP chunks: Dallas, Austin (mkt);
+Boston, Denver, Raleigh and parts of Philadelphia/Seattle/Phoenix/SF/Charlotte
+(all-in). Raised with HelloData as a size/time limit question. Boston (14460) is
+a candidate to add to ziplists.json next month.
