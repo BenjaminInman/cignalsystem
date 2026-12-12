@@ -107,7 +107,7 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           HD_CHUNK_SEGMENT: ${{ github.event.inputs.chunk_segment || 'mkt' }}
           HD_CHUNK_METROS: ${{ github.event.inputs.chunk_metros || '' }}
-          HD_CHUNK: "60"
+          HD_CHUNK: "40"
           HD_METRO_SEGMENTS: ${{ github.event.inputs.metro_segments || '' }}
         run: python fire_hellodata_chunked.py
 
