@@ -109,6 +109,8 @@ def main():
     print(f"tracts evaluated: {len(records):,} | OZ 2.0 eligible: {sum(r['elig'] for r in records):,}")
 
     conn = psycopg2.connect(db); conn.autocommit = False
+    with conn.cursor() as _c:
+        _c.execute("SET statement_timeout = 0")  # MV refresh exceeded the role default (Dec 20)
     try:
         with conn.cursor() as cur:
             ids = {}

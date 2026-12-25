@@ -58,12 +58,17 @@ CHECKS = [
     ),
     (
         "no HelloData ZIP data for a region without a coverage row",
-        """SELECT count(DISTINCT o.region_id) FROM observations o
-             JOIN indicators i ON i.id = o.indicator_id
-             JOIN regions r ON r.id = o.region_id
-            WHERE i.source = 'HelloData' AND r.region_type = 'zip'
-              AND NOT EXISTS (SELECT 1 FROM hd_region_coverage c
-                               WHERE c.region_id = r.id)""",
+        # Start from the (small) set of ZIPs with no coverage row and probe the
+        # series index per HelloData indicator, instead of scanning every
+        # HelloData observation - the scan timed out whenever it ran alongside
+        # the ZORI/ZHVI/Census loads at 14:00 UTC.
+        """SELECT count(*) FROM regions r
+            WHERE r.region_type = 'zip'
+              AND NOT EXISTS (SELECT 1 FROM hd_region_coverage c WHERE c.region_id = r.id)
+              AND EXISTS (SELECT 1 FROM observations o
+                           WHERE o.region_id = r.id
+                             AND o.indicator_id = ANY (ARRAY(
+                                   SELECT id FROM indicators WHERE source = 'HelloData')))""",
         0,
         "ZIP pricing exists with no coverage row, so disclosure control cannot "
         "be evaluated for it",

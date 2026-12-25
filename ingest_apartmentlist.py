@@ -16,6 +16,9 @@ import pandas as pd, psycopg2, requests
 from psycopg2.extras import execute_values
 
 PAGE = "https://www.apartmentlist.com/research/category/data-rent-estimates"
+# Both pages embed the same Contentful CSV links; on Dec 20, 2026 the first one
+# came back without them, so try each, a few times.
+PAGES = [PAGE, "https://www.apartmentlist.com/rentonomics/rental-data"]
 UA = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -29,11 +32,21 @@ SERIES = [
 
 
 def find_urls():
-    r = requests.get(PAGE, headers=UA, timeout=60)
-    html = r.text.replace("\\u002F", "/").replace("\\/", "/")
-    links = set(re.findall(r'(?:https:)?//(?:assets|downloads)\.ctfassets\.net/[^"\'\s<>\\]+?\.csv', html))
-    if not links:
-        print(f"page fetch: HTTP {r.status_code}, {len(r.text):,} bytes; head: {r.text[:300]!r}")
+    import time
+    links = set()
+    for attempt in range(3):
+        for page in PAGES:
+            try:
+                r = requests.get(page, headers=UA, timeout=60)
+            except requests.RequestException as e:
+                print(f"page fetch failed ({page}): {e}"); continue
+            html = r.text.replace("\\u002F", "/").replace("\\/", "/")
+            links |= set(re.findall(r'(?:https:)?//(?:assets|downloads)\.ctfassets\.net/[^"\'\s<>\\]+?\.csv', html))
+            if not links:
+                print(f"page fetch: {page} HTTP {r.status_code}, {len(r.text):,} bytes, no CSV links")
+        if links:
+            break
+        time.sleep(30)
     out = {}
     for slug, pat, *_ in SERIES:
         hits = sorted(((m.group(1) + m.group(2), l) for l in links if (m := re.search(pat, l))), reverse=True)
