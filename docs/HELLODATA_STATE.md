@@ -503,3 +503,11 @@ of 8,574 (92%). Still undelivered even in 40-ZIP chunks: Dallas, Austin (mkt);
 Boston, Denver, Raleigh and parts of Philadelphia/Seattle/Phoenix/SF/Charlotte
 (all-in). Raised with HelloData as a size/time limit question. Boston (14460) is
 a candidate to add to ziplists.json next month.
+
+### Related monthly step: Apartment List (since Dec 2026)
+apartmentlist.com serves GitHub's runners a 3 KB bot page, so the scheduled
+`ingest-apartmentlist.yml` runs (3rd/10th/20th) can't find the CSV links. During
+the monthly refresh, fetch the links from
+https://www.apartmentlist.com/research/category/data-rent-estimates (they are
+`assets.ctfassets.net/.../Apartment_List_{Rent_Estimates,Vacancy_Index,Time_On_Market}_YYYY_MM.csv`)
+and dispatch the workflow with input `csv_urls` = the three links, space-separated.
