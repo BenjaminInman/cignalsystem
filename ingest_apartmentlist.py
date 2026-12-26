@@ -32,9 +32,11 @@ SERIES = [
 
 
 def find_urls():
-    import time
-    links = set()
-    for attempt in range(3):
+    import time, os
+    # Since Dec 2026 apartmentlist.com serves GitHub's runners a 3 KB bot page
+    # with no links; the CSV links can be found elsewhere and passed in.
+    links = set((os.environ.get("AL_CSV_URLS") or "").split())
+    for attempt in range(0 if links else 3):
         for page in PAGES:
             try:
                 r = requests.get(page, headers=UA, timeout=60)

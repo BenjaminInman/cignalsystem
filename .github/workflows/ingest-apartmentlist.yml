@@ -5,7 +5,12 @@ name: Ingest Apartment List
 # re-runs no-ops.
 on:
   # schedule moved to Vercel Cron (app/api/cron/dispatch) on 2026-10-15; GitHub's timer was unreliable.
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      csv_urls:
+        description: "Optional: the Apartment List CSV links, space-separated (when their site blocks GitHub's servers)"
+        required: false
+        default: ""
 
 jobs:
   ingest:
@@ -20,6 +25,7 @@ jobs:
       - name: Run ingestion
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          AL_CSV_URLS: ${{ github.event.inputs.csv_urls || '' }}
         run: python ingest_apartmentlist.py
 
 # Schedule re-registered 2026-10-14: scheduled runs had failed at startup since 2026-10-05.
